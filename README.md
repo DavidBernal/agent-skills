@@ -2,6 +2,8 @@
 
 Skills for AI coding agents (Claude Code, opencode, Cursor, Copilot…), installable with [skills.sh](https://skills.sh).
 
+**[See the flow explained, with a worked example →](https://davidbernal.github.io/agent-skills/)**
+
 | Skill | Phase | What it does |
 |---|---|---|
 | `scan` | Adopt | For existing projects: scans the code, proposes a capability map, and once you confirm it writes the specs that would have been created along the way: `specs/README.md`, living capabilities describing today's behaviour, and one `0000-baseline` change with sources, findings (suspected bugs, open questions) and a checklist to back every scenario with characterization tests. Migrates legacy per-ticket `.feature` files into changes. |
