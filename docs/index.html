@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-skills — living specs for AI coding agents</title>
+<meta name="description" content="Spec-driven development for Claude Code, Cursor, opencode and Copilot: living Gherkin capabilities, frozen change records, and an independent verifier that catches agents that cheat.">
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1d1c1a; --muted: #6b675f; --line: #e4e0d6;
+    --card: #ffffff; --code-bg: #f3f0e8; --accent: #2f6f4e; --accent-soft: #e3efe7;
+    --warn: #9a4a1c;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151513; --fg: #ecebe6; --muted: #a29e94; --line: #2e2d29;
+      --card: #1c1c19; --code-bg: #22221e; --accent: #7cc49b; --accent-soft: #1f2e25;
+      --warn: #e59a6b;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 var(--sans); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  a { color: var(--accent); }
+  code, pre { font-family: var(--mono); font-size: 0.86em; }
+  :not(pre) > code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; overflow-x: auto; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; }
+  h2 { font-size: 1.7rem; margin: 0 0 8px; }
+  h3 { font-size: 1.05rem; margin: 0 0 6px; }
+  .lede { color: var(--muted); margin: 0 0 32px; max-width: 640px; }
+  section { padding: 72px 0; border-top: 1px solid var(--line); }
+
+  /* nav */
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; }
+  nav .brand { font-family: var(--mono); font-weight: 600; text-decoration: none; color: var(--fg); }
+  nav .links a { margin-left: 20px; color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+  nav .links a:hover { color: var(--fg); }
+
+  /* hero */
+  .hero { padding: 64px 0 80px; }
+  .eyebrow { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 16px; }
+  .hero h1 { font-size: clamp(2.2rem, 5.5vw, 3.6rem); margin: 0 0 20px; max-width: 820px; }
+  .hero p.sub { font-size: 1.2rem; color: var(--muted); max-width: 680px; margin: 0 0 32px; }
+  .install { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; max-width: 560px; }
+  .install code { flex: 1; font-size: 0.95rem; background: none; padding: 0; white-space: nowrap; overflow-x: auto; }
+  .install code::before { content: "$ "; color: var(--muted); }
+  button.copy { font: 600 0.85rem var(--sans); border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button.copy:hover { border-color: var(--accent); }
+  .agents { margin-top: 14px; font-size: 0.9rem; color: var(--muted); }
+
+  /* problem */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px; }
+  .card.bad h3 { color: var(--warn); }
+  .card.good h3 { color: var(--accent); }
+  .card ul { margin: 8px 0 0; padding-left: 20px; }
+  .card li { margin: 4px 0; }
+
+  /* flow */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; counter-reset: step; }
+  .step { position: relative; padding: 20px 18px 20px 0; }
+  .step + .step { padding-left: 18px; border-left: 1px dashed var(--line); }
+  .step .cmd { display: inline-block; font-family: var(--mono); font-weight: 600; background: var(--accent-soft); color: var(--accent); padding: 4px 10px; border-radius: 6px; margin-bottom: 10px; }
+  .step .phase { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 4px; }
+  .step p { margin: 0 0 10px; font-size: 0.95rem; }
+  .step .out { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+  .step .opt { font-size: 0.72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+  .plus { margin-top: 28px; font-size: 0.95rem; color: var(--muted); }
+
+  /* model */
+  .tree { margin-bottom: 24px; }
+
+  /* example */
+  .ticket { font-size: 1.15rem; border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; margin: 0 0 28px; }
+  .ticket span { display: block; font-size: 0.8rem; color: var(--muted); font-family: var(--mono); }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: -1px; }
+  .tabs button { font: 500 0.85rem var(--mono); border: 1px solid var(--line); border-bottom: none; background: transparent; color: var(--muted); padding: 8px 14px; border-radius: 8px 8px 0 0; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--code-bg); color: var(--fg); }
+  .panel pre { border-top-left-radius: 0; }
+  .panel[hidden] { display: none; }
+  .panel .note { font-size: 0.92rem; color: var(--muted); margin: 12px 0 0; }
+  .k { color: var(--accent); font-weight: 600; }
+  .t { color: var(--muted); }
+  .f { color: var(--warn); font-weight: 600; }
+
+  /* why */
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid3 .card p { margin: 0; font-size: 0.95rem; color: var(--muted); }
+
+  /* skills table */
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  td:first-child { font-family: var(--mono); font-weight: 600; white-space: nowrap; }
+
+  /* cta */
+  .cta { text-align: center; }
+  .cta .install { margin: 24px auto 0; }
+  footer { padding: 32px 0 48px; color: var(--muted); font-size: 0.88rem; border-top: 1px solid var(--line); }
+
+  @media (max-width: 760px) {
+    body { font-size: 16px; }
+    nav .links a:not(.gh) { display: none; }
+    section { padding: 52px 0; }
+    .two, .grid3 { grid-template-columns: 1fr; }
+    .flow { grid-template-columns: 1fr; }
+    .step, .step + .step { padding: 16px 0; border-left: none; border-top: 1px dashed var(--line); }
+    .step:first-child { border-top: none; }
+    .install code { font-size: 0.82rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#">agent-skills</a>
+    <div class="links">
+      <a href="#flow">Flow</a>
+      <a href="#example">Example</a>
+      <a href="#skills">Skills</a>
+      <a class="gh" href="https://github.com/DavidBernal/agent-skills">GitHub</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <p class="eyebrow">Spec-driven development, the lightweight way</p>
+    <h1>Your agent writes the code. The specs remember why.</h1>
+    <p class="sub">Five skills for AI coding agents that turn vague tickets into living Gherkin specs, build them test-first, and have an independent verifier check the result before you do.</p>
+    <div class="install">
+      <code id="cmd1">npx skills add DavidBernal/agent-skills -g</code>
+      <button class="copy" data-target="cmd1">Copy</button>
+    </div>
+    <p class="agents">Works with Claude Code, Cursor, opencode, Copilot and any agent that loads skills via <a href="https://skills.sh">skills.sh</a>.</p>
+  </header>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>The problem with one spec per ticket</h2>
+    <p class="lede">Most spec-driven setups write a new spec for every ticket. After six months, nobody can tell how the product behaves today without reading forty files in order.</p>
+    <div class="two">
+      <div class="card bad">
+        <h3>Spec per ticket</h3>
+        <ul>
+          <li>Current behaviour is scattered across old tickets</li>
+          <li>New tickets contradict old specs silently</li>
+          <li>The agent can't find which rule lives where</li>
+          <li>Specs rot, so people stop reading them</li>
+        </ul>
+      </div>
+      <div class="card good">
+        <h3>Living capabilities + frozen changes</h3>
+        <ul>
+          <li>One <code>.feature</code> per capability says how it works <em>today</em></li>
+          <li>Each ticket updates it and leaves a short change record with the <em>why</em></li>
+          <li>Every scenario has a stable ID and a real test</li>
+          <li>Specs stay true because the build fails if they don't</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="wrap">
+    <h2>The flow</h2>
+    <p class="lede">Two commands per change: <code>/spec</code>, then <code>/implement</code>, which runs <code>verify</code> for you. Adopting an existing codebase is a one-off.</p>
+    <div class="flow">
+      <div class="step">
+        <div class="phase">Adopt <span class="opt">once</span></div>
+        <div class="cmd">/scan</div>
+        <p>Reads an existing codebase, proposes a capability map, and backfills specs describing today's behaviour.</p>
+        <div class="out">→ specs/capabilities/**<br>→ changes/0000-baseline.md</div>
+      </div>
+      <div class="step">
+        <div class="phase">Plan</div>
+        <div class="cmd">/spec</div>
+        <p>Locates which capabilities a vague request touches, interviews you until scope is clear, writes the change.</p>
+        <div class="out">→ changes/0001-….md<br>→ updated .feature files</div>
+      </div>
+      <div class="step">
+        <div class="phase">Build</div>
+        <div class="cmd">/implement</div>
+        <p>Implements until every checklist item is done and every scenario passes as an automated test.</p>
+        <div class="out">→ code + one test suite<br>&nbsp;&nbsp;per capability</div>
+      </div>
+      <div class="step">
+        <div class="phase">Check</div>
+        <div class="cmd">verify</div>
+        <p>Runs in a fresh subagent with none of the builder's reasoning. Re-runs tests, hunts for weakened ones, checks scope.</p>
+        <div class="out">→ pass / fail + findings<br>&nbsp;&nbsp;fixed, then status: done</div>
+      </div>
+    </div>
+    <p class="plus">Plus <code>code</code>: a senior-developer mode used during the build. The least code that solves the task, each business rule in exactly one place.</p>
+  </div>
+</section>
+
+<section id="model">
+  <div class="wrap">
+    <h2>Two kinds of documents</h2>
+    <p class="lede">Different questions, different lifecycles.</p>
+    <pre class="tree">specs/
+  README.md                                    <span class="t"># capability index: what, where, which tests</span>
+  capabilities/&lt;domain&gt;/&lt;capability&gt;.feature   <span class="t"># how it behaves TODAY   (living)</span>
+  changes/&lt;ID&gt;.md                              <span class="t"># WHY each change happened (frozen)</span></pre>
+    <div class="two">
+      <div class="card">
+        <h3>Capability <code>.feature</code></h3>
+        <p style="margin:0;color:var(--muted);font-size:.95rem">User story, a <strong>Current rules</strong> list, and Gherkin scenarios tagged with stable IDs plus the changes behind them: <code>@reports.04 @0007</code>. Edited by every change that touches the behaviour.</p>
+      </div>
+      <div class="card">
+        <h3>Change <code>.md</code></h3>
+        <p style="margin:0;color:var(--muted);font-size:.95rem">A mini ADR: decision, alternatives, risks, out of scope. Constraints from your project rules, open concerns, a checklist citing scenario IDs, and the scenario delta. Never edited once done.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="example">
+  <div class="wrap">
+    <h2>One ticket, end to end</h2>
+    <p class="lede">A deliberately vague request. Here's what lands in the repo.</p>
+    <p class="ticket"><span>you › /spec</span>"Let people download their reports"</p>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-panel="p1">1 · spec asks</button>
+      <button role="tab" aria-selected="false" data-panel="p2">2 · change</button>
+      <button role="tab" aria-selected="false" data-panel="p3">3 · capability</button>
+      <button role="tab" aria-selected="false" data-panel="p4">4 · verify</button>
+    </div>
+
+    <div class="panel" id="p1">
+<pre>This touches <span class="k">reports/report-export</span> (new) and <span class="k">reports/report-access</span>
+(existing rule: only members of the workspace can read a report).
+
+1. Format? I'd start with CSV only: the table data is already flat.
+   PDF needs a renderer we don't have.            <span class="t">[CSV only / CSV + PDF]</span>
+2. Large reports: the list endpoint caps at 1,000 rows. Export
+   all rows, or keep the cap?                      <span class="t">[all rows / keep cap]</span>
+3. Viewers can read but not edit. Can they export? <span class="t">[yes / editors only]</span></pre>
+      <p class="note">It reads the code and existing rules first and never asks "which capability is this?". You answer three concrete questions instead of writing a spec.</p>
+    </div>
+
+    <div class="panel" id="p2" hidden>
+<pre><span class="k"># 0007 — Export reports as CSV</span>
+
+- Status: planned
+- Capabilities: report-export, report-access
+
+<span class="k">## Decision record</span>
+- Decision: stream CSV from the existing query, no row cap.
+- Alternatives considered: PDF (discarded: no renderer, no demand yet)
+- Risks: memory on 100k-row reports → guarded by <span class="k">report-export.03</span>
+- Out of scope: PDF, scheduled exports
+
+<span class="k">## Constraints</span>
+| Constraint                           | Source         | Met by              |
+| Only workspace members read reports  | report-access  | report-export.02    |
+
+<span class="k">## Checklist</span>
+- [ ] Server: GET /reports/:id/export.csv, streamed  (report-export.01, .03)
+- [ ] Authorization reuses report-access policy      (report-export.02)
+- [ ] UI: "Download CSV" button, loading state       (report-export.01)
+
+<span class="k">## Scenario delta</span>
+| Added | report-export.01 | Member downloads a report as CSV |
+| Added | report-export.02 | Non-member gets 404              |
+| Added | report-export.03 | Large report streams every row   |</pre>
+    </div>
+
+    <div class="panel" id="p3" hidden>
+<pre><span class="k">Feature:</span> Report export
+  As a workspace member
+  I want to download a report as CSV
+  So that I can work with the data in a spreadsheet
+
+  Current rules
+  - Any member who can read a report can export it [0007]
+  - Exports contain every row, never the 1,000-row page cap [0007]
+
+  <span class="t">@report-export.01 @0007</span>
+  <span class="k">Scenario:</span> Member downloads a report as CSV
+    Given a report "Q3 revenue" with 3 rows in my workspace
+    When I export it as CSV
+    Then I receive a file "q3-revenue.csv" with a header and 3 rows
+
+  <span class="t">@report-export.02 @0007</span>
+  <span class="k">Scenario:</span> Non-member cannot export
+    Given a report in another workspace
+    When I export it as CSV
+    Then I get "not found"</pre>
+      <p class="note">Next year, when someone adds PDF, they edit this file and write change 0031. The rule list still tells you how export works today, in one place.</p>
+    </div>
+
+    <div class="panel" id="p4" hidden>
+<pre><span class="f">Verdict: fail</span>
+
+<span class="f">Blocking</span>  test/report-export.test.ts:41  check 2
+          report-export.03 asserts the response status only. The Then
+          says "every row"; count the rows in the body.
+
+<span class="f">Blocking</span>  test/reports.test.ts:88  check 3
+          Existing test "lists 1,000 rows max" was changed to .skip.
+          The scenario delta doesn't modify that scenario. Restore it.
+
+Minor     src/reports/export.ts:12  check 6
+          Membership check copied from report-access. Call the shared
+          policy instead.
+
+Ran: pnpm typecheck ✓  pnpm lint ✓  pnpm test reports ✓ (1 skipped)</pre>
+      <p class="note">The builder agent never sees this reasoning beforehand, so it can't talk its way past it. <code>implement</code> fixes the findings, re-verifies, then marks the change <code>done</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Why it holds up</h2>
+    <p class="lede">The parts that make it work every day, not just in the demo.</p>
+    <div class="grid3">
+      <div class="card"><h3>Placement is the agent's job</h3><p>Vague requests, wrong area named, three concerns in one sentence: <code>spec</code> works out where behaviour belongs from code and the capability index, then confirms with you.</p></div>
+      <div class="card"><h3>Cheating gets caught</h3><p>Skipped tests, loosened assertions, assertions on mocks, ticked boxes with no diff behind them. <code>verify</code> looks for exactly these, in a context that never saw the excuses.</p></div>
+      <div class="card"><h3>Your rules travel with the change</h3><p>Constraints from <code>CLAUDE.md</code>, <code>AGENTS.md</code> and policy skills are written into each change, with how each one is met, and checked at the end.</p></div>
+      <div class="card"><h3>Adopts brownfield code</h3><p><code>/scan</code> backfills specs for a project (or one package of a monorepo) and lists suspected bugs it found along the way, without touching production code.</p></div>
+      <div class="card"><h3>Plain files, no tooling</h3><p>Markdown and Gherkin in your repo. No CLI, no server, no lock-in. Follows your existing spec convention if you already have one.</p></div>
+      <div class="card"><h3>Lean code by default</h3><p>The <code>code</code> skill keeps entry points thin and each business rule in one place, so the next change touches one file, not five.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="skills">
+  <div class="wrap">
+    <h2>The skills</h2>
+    <p class="lede">Install all of them, or pick one with <code>--skill</code>.</p>
+    <table>
+      <thead><tr><th>Skill</th><th>Phase</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>scan</td><td>Adopt</td><td>Scans existing code, proposes a capability map, writes living capabilities and a baseline change with findings and a characterization-test checklist.</td></tr>
+        <tr><td>spec</td><td>Plan</td><td>Places a (possibly vague) request, interviews you, writes the change record and updates the capabilities.</td></tr>
+        <tr><td>implement</td><td>Build</td><td>One test suite per capability, every scenario passing, every checklist item done. Hands off to <code>verify</code>.</td></tr>
+        <tr><td>verify</td><td>Check</td><td>Read-only, fresh context. Re-runs checks, confirms each scenario is really tested, nothing weakened, scope respected.</td></tr>
+        <tr><td>code</td><td>Any</td><td>The least code that solves the task, with each business rule in one place.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap">
+    <h2>Try it on your next ticket</h2>
+    <p class="lede" style="margin:0 auto">Install, then run <code>/spec</code> with the vaguest request you have.</p>
+    <div class="install">
+      <code id="cmd2">npx skills add DavidBernal/agent-skills -g</code>
+      <button class="copy" data-target="cmd2">Copy</button>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <a href="https://github.com/DavidBernal/agent-skills">github.com/DavidBernal/agent-skills</a> · Made by David Bernal, used every day.
+  </footer>
+</div>
+
+<script>
+  document.querySelectorAll("button.copy").forEach(b => b.addEventListener("click", () => {
+    navigator.clipboard.writeText(document.getElementById(b.dataset.target).textContent).then(() => {
+      b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500);
+    });
+  }));
+  const tabs = document.querySelectorAll('[role="tab"]');
+  tabs.forEach(t => t.addEventListener("click", () => {
+    tabs.forEach(o => {
+      o.setAttribute("aria-selected", o === t);
+      document.getElementById(o.dataset.panel).hidden = o !== t;
+    });
+  }));
+</script>
+</body>
+</html>
