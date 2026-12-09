@@ -293,7 +293,13 @@
   <span class="k">Scenario:</span> Non-member cannot export
     Given a report in another workspace
     When I export it as CSV
-    Then I get "not found"</pre>
+    Then I get "not found"
+
+  <span class="t">@report-export.03 @0007</span>
+  <span class="k">Scenario:</span> Large report exports every row
+    Given a report with 1,001 rows in my workspace
+    When I export it as CSV
+    Then the file has a header and 1,001 rows</pre>
       <p class="note">Next year, when someone adds PDF, they edit this file and write change 0031. The rule list still tells you how export works today, in one place.</p>
     </div>
 
