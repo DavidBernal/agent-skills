@@ -174,8 +174,8 @@
       <div class="step">
         <div class="phase">Adopt <span class="opt">once</span></div>
         <div class="cmd">/scan</div>
-        <p>Reads an existing codebase, proposes a capability map, and backfills specs describing today's behaviour.</p>
-        <div class="out">→ specs/capabilities/**<br>→ changes/0000-baseline.md</div>
+        <p>Reads an existing codebase, proposes a capability tree, and notes what the code does. Unconfirmed: it may contain bugs.</p>
+        <div class="out">→ specs/README.md<br>→ capabilities/**/*.md</div>
       </div>
       <div class="step">
         <div class="phase">Plan</div>
@@ -218,6 +218,7 @@
         <p style="margin:0;color:var(--muted);font-size:.95rem">A mini ADR: decision, alternatives, risks, out of scope. Constraints from your project rules, open concerns, a checklist citing scenario IDs, and the scenario delta. Never edited once done.</p>
       </div>
     </div>
+    <p class="plus">Projects adopted with <code>/scan</code> also start with one temporary <code>.md</code> note per capability: what the code seems to do, plus suspected bugs. Each <code>/spec</code> asks you about the behaviour it touches and moves what you confirm into the <code>.feature</code>.</p>
   </div>
 </section>
 
@@ -326,7 +327,7 @@ Ran: pnpm typecheck ✓  pnpm lint ✓  pnpm test reports ✓ (1 skipped)</pre>
       <div class="card"><h3>Placement is the agent's job</h3><p>Vague requests, wrong area named, three concerns in one sentence: <code>spec</code> works out where behaviour belongs from code and the capability index, then confirms with you.</p></div>
       <div class="card"><h3>Cheating gets caught</h3><p>Skipped tests, loosened assertions, assertions on mocks, ticked boxes with no diff behind them. <code>verify</code> looks for exactly these, in a context that never saw the excuses.</p></div>
       <div class="card"><h3>Your rules travel with the change</h3><p>Constraints from <code>CLAUDE.md</code>, <code>AGENTS.md</code> and policy skills are written into each change, with how each one is met, and checked at the end.</p></div>
-      <div class="card"><h3>Adopts brownfield code</h3><p><code>/scan</code> backfills specs for a project (or one package of a monorepo) and lists suspected bugs it found along the way, without touching production code.</p></div>
+      <div class="card"><h3>Adopts brownfield code</h3><p><code>/scan</code> maps a project (or one package of a monorepo) without assuming the code is right. Nothing becomes a scenario or a test until you confirm it, so old bugs don't turn into features.</p></div>
       <div class="card"><h3>Plain files, no tooling</h3><p>Markdown and Gherkin in your repo. No CLI, no server, no lock-in. Follows your existing spec convention if you already have one.</p></div>
       <div class="card"><h3>Lean code by default</h3><p>The <code>code</code> skill keeps entry points thin and each business rule in one place, so the next change touches one file, not five.</p></div>
     </div>
@@ -340,8 +341,8 @@ Ran: pnpm typecheck ✓  pnpm lint ✓  pnpm test reports ✓ (1 skipped)</pre>
     <table>
       <thead><tr><th>Skill</th><th>Phase</th><th>What it does</th></tr></thead>
       <tbody>
-        <tr><td>scan</td><td>Adopt</td><td>Scans existing code, proposes a capability map, writes living capabilities and a baseline change with findings and a characterization-test checklist.</td></tr>
-        <tr><td>spec</td><td>Plan</td><td>Places a (possibly vague) request, interviews you, writes the change record and updates the capabilities.</td></tr>
+        <tr><td>scan</td><td>Adopt</td><td>Scans existing code, proposes a capability tree, writes the index and one note per capability with observed behaviour and suspected bugs. No Gherkin, no tests.</td></tr>
+        <tr><td>spec</td><td>Plan</td><td>Places a (possibly vague) request, interviews you, confirms the existing behaviour it touches, writes the change record and updates the capabilities.</td></tr>
         <tr><td>implement</td><td>Build</td><td>One test suite per capability, every scenario passing, every checklist item done. Hands off to <code>verify</code>.</td></tr>
         <tr><td>verify</td><td>Check</td><td>Read-only, fresh context. Re-runs checks, confirms each scenario is really tested, nothing weakened, scope respected.</td></tr>
         <tr><td>code</td><td>Any</td><td>The least code that solves the task, with each business rule in one place.</td></tr>

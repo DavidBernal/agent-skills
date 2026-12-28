@@ -21,14 +21,15 @@ Do not ask the builder for a summary and do not trust one if given. If there is 
 Run every check, then report all findings together.
 
 1. **Checks pass, run by you.** Run the project's typecheck, lint and test scripts that exist, and each touched capability's test suite. Report the commands and the result.
-2. **Every scenario is really tested.** Each scenario in the touched capabilities maps to a test, one test per `Examples` row in outlines. For added and modified scenarios, read the test: it sets up the `Given`, performs the `When` and asserts the `Then`. Flag empty steps, assertions on mocks instead of outcomes, assertions that cannot fail, and a `Then` with several outcomes where only some are asserted.
-3. **Nothing was weakened.** In tests that existed before the build: no deleted, skipped (`.skip`, `xit`, `@skip`, `--grep` filters) or focused (`.only`) tests, and no loosened assertions or changed expected values that the scenario delta does not justify. In spec files, the build may only tick checklist items and change the status. Scenarios, `Examples`, **Current rules**, decision record, constraints and concerns stay as planned, and older change files stay untouched.
+2. **Every scenario is really tested.** Each scenario in the touched capabilities maps to a test, one test per `Examples` row in outlines. For added, modified and confirmed scenarios, read the test: it sets up the `Given`, performs the `When` and asserts the `Then`. Flag empty steps, assertions on mocks instead of outcomes, assertions that cannot fail, and a `Then` with several outcomes where only some are asserted.
+3. **Nothing was weakened.** In tests that existed before the build: no deleted, skipped (`.skip`, `xit`, `@skip`, `--grep` filters) or focused (`.only`) tests, and no loosened assertions or changed expected values that the scenario delta does not justify. In spec files, the build may only tick checklist items and change the status. Scenarios, `Examples`, **Current rules**, scan notes, decision record, constraints and concerns stay as planned, and older change files stay untouched.
 4. **The contract is respected.**
    - Every ticked checklist item is visible in the diff or proven by a command. No item is ticked without being done.
    - Nothing in **Out of scope** was built, and the decision record was followed.
    - Each row in **Constraints** holds as stated. Re-read the source skill or rule for the code you are checking, not only the row.
    - Each concern's handling was followed.
-   - For a baseline change (`Type: baseline`), production code is untouched: only tests and the change file moved.
+   - Scenarios marked **Confirmed** in the delta describe behaviour that existed before the build: the diff does not change production code to make them pass.
+   - No behaviour recorded in a scan note (`specs/capabilities/**/*.md`) changed unless the change file mentions it. Report it as blocking: the user decides whether it was a bug or a rule.
 5. **Placement holds.** Changed code does not implement rules of a capability the change does not list, and the specs README rows for touched capabilities match the code areas, entry points and test suites.
 6. **Code quality.** Apply the `code` skill's review checklist if it is installed. Otherwise check at least that no business rule is in two places or inside an entry point or UI component, that no abstraction or option exists without a reason today, and that no placeholders, TODOs or mock data remain in production code.
 

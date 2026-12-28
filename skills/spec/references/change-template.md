@@ -33,7 +33,7 @@ So that <benefit>
 - [ ] <Data: migration / model change> (`<capability>.04`)
 - [ ] <Server: action or endpoint with validation + authorization> (`<capability>.02`, `<capability>.04`)
 - [ ] <UI: screens and states (empty, loading, error, success)> (`<capability>.04`)
-- [ ] <Tests: steps for every added or modified scenario in the capability's test suite>
+- [ ] <Tests: steps for every added, modified or confirmed scenario in the capability's test suite>
 - [ ] <Verification: typecheck and test commands pass>
 
 ## Scenario delta
@@ -43,3 +43,4 @@ So that <benefit>
 | Added | `<capability>.04` | <title> | |
 | Modified | `<capability>.02` | <title> | <what changed and why> |
 | Removed | `<capability>.03` | <title> | <superseded by / no longer true because> |
+| Confirmed | `<capability>.05` | <title> | <existing behaviour the user confirmed as intended: evidence> |
